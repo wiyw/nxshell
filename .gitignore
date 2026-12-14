@@ -1,0 +1,8 @@
+_refs/
+nups
+.build/
+dist/
+Resources/AppIcon.icns
+Resources/AppIcon.iconset/
+.swiftpm/
+.DS_Store
