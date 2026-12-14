@@ -59,57 +59,36 @@ struct LibraryView: View {
     }
 
     private func selector(width: CGFloat, height: CGFloat) -> some View {
-        let rawTile = min(max(height * 0.20, 120), 176)
+        let rawTile = min(max(height * 0.26, 152), 248)
         let tile = (rawTile / 4).rounded() * 4
-        return VStack(spacing: 0) {
-            Spacer(minLength: 16)
-            selectedInfo
+        return VStack(spacing: 12) {
             Spacer(minLength: 24)
+            selectedCaption
             gameRail(tile: tile, width: width)
-            Spacer(minLength: 16)
+            Spacer(minLength: 24)
         }
     }
 
     @ViewBuilder
-    private var selectedInfo: some View {
+    private var selectedCaption: some View {
         if let game = app.selectedGame {
             let meta = metadata.metadata(for: game.titleID)
             let record = playtime.record(for: game.id)
-            VStack(spacing: 12) {
+            VStack(spacing: 4) {
                 Text(meta?.name ?? game.name)
-                    .font(.system(size: 34, weight: .medium, design: .rounded))
+                    .font(.system(size: 18, weight: .medium, design: .rounded))
                     .foregroundStyle(theme.text)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .frame(maxWidth: 720)
-
-                HStack(spacing: 8) {
-                    ForEach(Array(metaItems(game: game, meta: meta, record: record).enumerated()), id: \.offset) { index, item in
-                        if index > 0 {
-                            Text("·").foregroundStyle(theme.textMuted.opacity(0.6))
-                        }
-                        Text(item)
-                            .font(.system(size: 11, weight: .regular, design: .monospaced))
-                            .foregroundStyle(theme.textMuted)
-                            .lineLimit(1)
-                    }
-                }
-                .frame(height: 16)
-
-                HStack(spacing: 12) {
-                    ConsoleButton(title: "Play", symbol: "play.fill", primary: true, theme: theme) {
-                        app.launch(game)
-                    }
-                    ConsoleButton(title: "Details", symbol: "slider.horizontal.3", theme: theme) {
-                        detailGame = game
-                    }
-                }
-                .padding(.top, 4)
+                    .lineLimit(1)
+                Text(captionMeta(game: game, meta: meta, record: record))
+                    .font(.system(size: 11, weight: .regular, design: .monospaced))
+                    .foregroundStyle(theme.textMuted)
+                    .lineLimit(1)
             }
+            .frame(height: 40)
         }
     }
 
-    private func metaItems(game: Game, meta: GameMetadata?, record: PlaytimeRecord?) -> [String] {
+    private func captionMeta(game: Game, meta: GameMetadata?, record: PlaytimeRecord?) -> String {
         var items: [String] = []
         if let publisher = meta?.publisher, !publisher.isEmpty {
             items.append(publisher)
@@ -121,23 +100,20 @@ struct LibraryView: View {
         if let fps = game.fpsTarget {
             items.append("\(fps) fps")
         }
-        if let commit = game.commit {
-            items.append(String(commit.prefix(8)))
-        }
-        return Array(items.prefix(5))
+        return items.joined(separator: " · ")
     }
 
     private func gameRail(tile: CGFloat, width: CGFloat) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
-                HStack(alignment: .bottom, spacing: 12) {
+                HStack(alignment: .center, spacing: 16) {
                     ForEach(Array(app.sortedGames.enumerated()), id: \.element.id) { index, game in
                         gameTile(game, index: index, tile: tile)
                             .id(game.id)
                     }
                 }
                 .padding(.horizontal, max(24, (width - tile) / 2))
-                .padding(.vertical, 8)
+                .padding(.vertical, 12)
             }
             .scrollIndicators(.hidden)
             .onChange(of: app.libraryIndex) { _, value in
@@ -158,37 +134,30 @@ struct LibraryView: View {
         let focused = app.libraryIndex == index
         let meta = metadata.metadata(for: game.titleID)
         let radius = max(10, tile * 0.16)
-        return GameCover(game: game, metadata: meta, size: tile)
-            .overlay(alignment: .topTrailing) {
-                if focused {
-                    Circle()
-                        .fill(theme.accent)
-                        .frame(width: 6, height: 6)
-                        .padding(8)
-                }
-            }
+        return GameCover(game: game, metadata: meta, size: tile, accent: theme.accent)
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(focused ? theme.accent : Color.clear, lineWidth: 1.5)
+                    .strokeBorder(focused ? theme.accent : Color.clear, lineWidth: focused ? 2 : 0)
             )
-            .offset(y: focused ? -2 : 0)
-            .animation(.easeOut(duration: 0.14), value: focused)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            app.libraryIndex = index
-        }
-        .onTapGesture(count: 2) {
-            app.libraryIndex = index
-            app.launch(game)
-        }
-        .contextMenu {
-            Button("Play") { app.launch(game) }
-            Button("Game Details") {
+            .scaleEffect(focused ? 1.04 : 1)
+            .zIndex(focused ? 1 : 0)
+            .animation(.easeOut(duration: 0.15), value: focused)
+            .contentShape(Rectangle())
+            .onTapGesture {
                 app.libraryIndex = index
-                detailGame = game
             }
-            Button("Show in Finder") { app.reveal(game.appURL) }
-        }
+            .onTapGesture(count: 2) {
+                app.libraryIndex = index
+                app.launch(game)
+            }
+            .contextMenu {
+                Button("Play") { app.launch(game) }
+                Button("Game Details") {
+                    app.libraryIndex = index
+                    detailGame = game
+                }
+                Button("Show in Finder") { app.reveal(game.appURL) }
+            }
     }
 
     private func handle(_ input: ConsoleInput) {

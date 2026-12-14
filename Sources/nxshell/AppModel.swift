@@ -339,6 +339,11 @@ final class AppModel: ObservableObject {
                 do {
                     try self.library.importApp(url)
                     await self.library.scan()
+                    if let game = self.library.games.first(where: { $0.appURL.standardizedFileURL == url.standardizedFileURL }) {
+                        await self.metadata.sync(games: [game], force: true)
+                    } else {
+                        await self.metadata.sync(games: self.library.games)
+                    }
                     self.showToast("Added \(url.deletingPathExtension().lastPathComponent) to the library.", style: .success)
                 } catch {
                     self.showToast("Could not import the built game: \(error.localizedDescription)", style: .error)

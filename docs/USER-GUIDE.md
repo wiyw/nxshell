@@ -48,7 +48,9 @@ Mouse and keyboard work in parallel.
 
 ## Library
 
-The Library is a fullscreen, Switch-style horizontal game rail.
+The Library is a fullscreen, Switch-style horizontal game rail. Fullscreen fills the
+selected display directly rather than opening a separate macOS full-screen Space; turn it off
+in Settings if you want a window.
 
 - Left and right (or up and down) move through the library.
 - A starts the selected game.
@@ -129,7 +131,9 @@ Run it manually with the **Setup** button in Builds, the Options button there, o
 - Finished jobs can be cleared.
 
 The log keeps the nxnative JSON progress, stderr and the per-game work logs. Cancel sends a
-termination signal to the whole build process group.
+termination signal to the whole build process group. When a build finishes, the app is imported
+and its TitleDB metadata is fetched and cached automatically, so the library card gets its name,
+banner and cover without another step.
 
 ## Game details
 

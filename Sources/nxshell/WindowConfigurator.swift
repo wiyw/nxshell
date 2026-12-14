@@ -22,6 +22,7 @@ struct WindowConfigurator: NSViewRepresentable {
 
     final class Coordinator {
         var lastFullscreen: Bool?
+        var windowedFrame: NSRect?
     }
 }
 
@@ -55,24 +56,30 @@ final class WindowReaderView: NSView {
         window.standardWindowButton(.closeButton)?.isHidden = true
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
-        window.collectionBehavior.insert(.fullScreenPrimary)
+        window.collectionBehavior.remove(.fullScreenPrimary)
+        window.collectionBehavior.insert(.fullScreenNone)
         window.backgroundColor = .black
-        window.isMovableByWindowBackground = true
-        let isFullscreen = window.styleMask.contains(.fullScreen)
-        if preferExternalDisplay, !isFullscreen, let screen = Self.externalScreen() {
-            window.setFrame(screen.visibleFrame, display: true)
-        }
-        guard coordinator.lastFullscreen != fullscreen else { return }
-        coordinator.lastFullscreen = fullscreen
-        guard fullscreen != isFullscreen else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak window] in
-            guard let window, !window.styleMask.contains(.fullScreen) else { return }
-            NSApp.activate(ignoringOtherApps: true)
+
+        if fullscreen {
+            if coordinator.lastFullscreen != true {
+                coordinator.windowedFrame = window.frame
+                coordinator.lastFullscreen = true
+            }
+            let screen = (preferExternalDisplay ? Self.externalScreen() : nil) ?? window.screen ?? NSScreen.main
+            if let screen {
+                window.setFrame(screen.frame, display: true)
+            }
+            window.hasShadow = false
+            window.isMovableByWindowBackground = false
+            NSApp.presentationOptions = [.autoHideDock, .autoHideMenuBar]
             window.makeKeyAndOrderFront(nil)
-            window.toggleFullScreen(nil)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak window] in
-                guard let window, !window.styleMask.contains(.fullScreen) else { return }
-                window.toggleFullScreen(nil)
+        } else if coordinator.lastFullscreen == true {
+            coordinator.lastFullscreen = false
+            NSApp.presentationOptions = []
+            window.hasShadow = true
+            window.isMovableByWindowBackground = true
+            if let frame = coordinator.windowedFrame {
+                window.setFrame(frame, display: true)
             }
         }
     }

@@ -56,7 +56,8 @@ interaction is handled by SwiftUI buttons and tap gestures.
    progress events and updates the job's progress, warnings and log.
 6. Cancel sends `SIGTERM` to the process group; remaining children are killed after five
    seconds.
-7. On exit 0, the built `.app` is handed to `LibraryStore`.
+7. On exit 0, the built `.app` is handed to `LibraryStore`; `AppModel` then syncs the new
+   game's metadata with `MetadataService`.
 
 The queue is strictly FIFO. `BuildManager` persists a small history so an nxnative update can
 suggest which previously built games to rebuild.
@@ -123,6 +124,10 @@ progress bars, toasts and confirmation overlays. Screens are split by purpose:
 The library is a fullscreen horizontal rail. The selected game's art fills the backdrop and the
 rail scrolls it into the centre. The rest of the interface uses the same quiet surfaces and one
 accent.
+
+`WindowConfigurator` fills the chosen display with a frameless window and auto-hidden menu bar
+and Dock instead of entering a native macOS full-screen Space. That keeps the launcher in place
+when a game opens and when it returns.
 
 ## Entitlements and privacy
 

@@ -153,6 +153,7 @@ struct GameCover: View {
     let game: Game
     let metadata: GameMetadata?
     var size: CGFloat
+    var accent: Color = Color.white.opacity(0.8)
 
     private var radius: CGFloat { max(10, size * 0.16) }
 
@@ -166,9 +167,7 @@ struct GameCover: View {
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fill)
             } else {
-                Image(systemName: "gamecontroller")
-                    .font(.system(size: size * 0.28, weight: .regular))
-                    .foregroundStyle(.white.opacity(0.38))
+                fallback
             }
         }
         .frame(width: size, height: size)
@@ -179,13 +178,59 @@ struct GameCover: View {
         )
     }
 
+    private var fallback: some View {
+        VStack(spacing: max(2, size * 0.025)) {
+            Text(initials)
+                .font(.system(size: size * 0.28, weight: .medium, design: .rounded))
+                .foregroundStyle(Color.white.opacity(0.9))
+            RoundedRectangle(cornerRadius: 1, style: .continuous)
+                .fill(accent)
+                .frame(width: size * 0.24, height: max(2, size * 0.018))
+            if size >= 96 {
+                Text(game.titleID)
+                    .font(.system(size: max(7, size * 0.042), weight: .regular, design: .monospaced))
+                    .foregroundStyle(Color.white.opacity(0.34))
+            }
+        }
+    }
+
+    private var initials: String {
+        let ignored: Set<String> = ["the", "of", "and", "a", "an"]
+        let words = game.name.split(separator: " ").map(String.init).filter { !ignored.contains($0.lowercased()) }
+        let letters = words.prefix(2).compactMap(\.first)
+        if letters.isEmpty, let first = game.name.first { return String(first).uppercased() }
+        return letters.map { String($0).uppercased() }.joined()
+    }
+
     private var image: NSImage? {
         if let url = metadata.flatMap({ MetadataArtworkLookup.cover($0, titleID: game.titleID) }),
             let image = NSImage(contentsOf: url)
         {
             return image
         }
+        guard bundleHasIcon else { return nil }
         return NSWorkspace.shared.icon(forFile: game.appURL.path)
+    }
+
+    private static var iconExistence: [String: Bool] = [:]
+
+    private var bundleHasIcon: Bool {
+        let key = "\(game.appURL.path)-\(game.installedAt.timeIntervalSince1970)"
+        if let cached = Self.iconExistence[key] { return cached }
+        let result = readBundleHasIcon()
+        Self.iconExistence[key] = result
+        return result
+    }
+
+    private func readBundleHasIcon() -> Bool {
+        guard let data = try? Data(contentsOf: game.infoPlistURL),
+            let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any]
+        else { return false }
+        if let name = plist["CFBundleIconFile"] as? String, !name.isEmpty {
+            let file = name.hasSuffix(".icns") ? name : name + ".icns"
+            return FileManager.default.fileExists(atPath: game.appURL.appendingPathComponent("Contents/Resources/\(file)").path)
+        }
+        return plist["CFBundleIconName"] != nil || plist["CFBundleIcons"] != nil
     }
 }
 

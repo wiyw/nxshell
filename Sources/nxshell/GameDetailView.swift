@@ -218,7 +218,7 @@ struct GameDetailView: View {
 
     private var header: some View {
         HStack(spacing: 16) {
-            GameCover(game: game, metadata: metadata.metadata(for: game.titleID), size: 64)
+            GameCover(game: game, metadata: metadata.metadata(for: game.titleID), size: 64, accent: theme.accent)
             VStack(alignment: .leading, spacing: 4) {
                 Text(metadata.metadata(for: game.titleID)?.name ?? game.name)
                     .font(.system(size: 24, weight: .medium, design: .rounded))
